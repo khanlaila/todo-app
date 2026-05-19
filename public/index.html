@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Taskr</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f0e8;
+      --ink: #1a1a18;
+      --accent: #c84b2f;
+      --muted: #9a9589;
+      --line: #d8d2c4;
+      --done: #b8b2a4;
+      --card: #ffffff;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'DM Mono', monospace;
+      min-height: 100vh;
+      padding: 60px 24px;
+    }
+
+    header {
+      max-width: 640px;
+      margin: 0 auto 48px;
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 20px;
+    }
+
+    h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(2.4rem, 6vw, 3.6rem);
+      line-height: 1;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .count-badge {
+      margin-left: auto;
+      font-family: 'DM Serif Display', serif;
+      font-style: italic;
+      font-size: 1rem;
+      color: var(--accent);
+    }
+
+    main {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    /* Add form */
+    .add-form {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 36px;
+    }
+
+    .add-form input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid var(--ink);
+      padding: 10px 4px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.9rem;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .add-form input::placeholder { color: var(--muted); }
+    .add-form input:focus { border-color: var(--accent); }
+
+    .add-form button {
+      background: var(--ink);
+      color: var(--bg);
+      border: none;
+      padding: 10px 20px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.8rem;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .add-form button:hover { background: var(--accent); }
+
+    /* Filter tabs */
+    .filters {
+      display: flex;
+      gap: 0;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .filter-btn {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 8px 16px 10px;
+      margin-bottom: -1px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .filter-btn.active {
+      color: var(--ink);
+      border-bottom-color: var(--accent);
+    }
+
+    /* Task list */
+    #task-list { list-style: none; }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--line);
+      animation: slideIn 0.2s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .task-check {
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--ink);
+      border-radius: 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+
+    .task-check.done {
+      background: var(--ink);
+      border-color: var(--ink);
+    }
+
+    .task-check.done::after {
+      content: '✓';
+      color: var(--bg);
+      font-size: 11px;
+      font-weight: bold;
+    }
+
+    .task-title {
+      flex: 1;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      transition: all 0.2s;
+    }
+
+    .task-title.done {
+      color: var(--done);
+      text-decoration: line-through;
+      text-decoration-color: var(--done);
+    }
+
+    /* Inline edit */
+    .task-title input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px dashed var(--accent);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.88rem;
+      color: var(--ink);
+      outline: none;
+      padding: 2px 0;
+    }
+
+    .task-actions {
+      display: flex;
+      gap: 8px;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    .task-item:hover .task-actions { opacity: 1; }
+
+    .btn-icon {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 0.75rem;
+      font-family: 'DM Mono', monospace;
+      letter-spacing: 0.06em;
+      padding: 4px 8px;
+      transition: all 0.15s;
+    }
+
+    .btn-edit { color: var(--muted); }
+    .btn-edit:hover { color: var(--ink); }
+    .btn-delete { color: var(--muted); }
+    .btn-delete:hover { color: var(--accent); }
+    .btn-save { color: var(--accent); }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 0;
+      color: var(--muted);
+      font-style: italic;
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.1rem;
+    }
+
+    .error-msg {
+      background: #fde8e4;
+      color: var(--accent);
+      padding: 10px 14px;
+      font-size: 0.8rem;
+      margin-bottom: 16px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Taskr</h1>
+    <p class="subtitle">Task Manager</p>
+  </div>
+  <span class="count-badge" id="count-badge"></span>
+</header>
+
+<main>
+  <div class="error-msg" id="error-msg"></div>
+
+  <div class="add-form">
+    <input type="text" id="new-task-input" placeholder="Add a new task..." maxlength="200"/>
+    <button id="add-btn">+ Add</button>
+  </div>
+
+  <div class="filters">
+    <button class="filter-btn active" data-filter="all">All</button>
+    <button class="filter-btn" data-filter="active">Active</button>
+    <button class="filter-btn" data-filter="done">Done</button>
+  </div>
+
+  <ul id="task-list"></ul>
+</main>
+
+<script>
+  const API = '/api/tasks';
+  let tasks = [];
+  let currentFilter = 'all';
+
+  // ── Fetch & render ────────────────────────────────────
+
+  async function loadTasks() {
+    try {
+      const res = await fetch(API);
+      if (!res.ok) throw new Error('Request failed');
+      const data = await res.json();
+      tasks = Array.isArray(data) ? data : [];
+      renderTasks();
+    } catch {
+      showError('Could not connect to server.');
+    }
+  }
+
+  function renderTasks() {
+    const list = document.getElementById('task-list');
+    const filtered = tasks.filter(t => {
+      if (currentFilter === 'active') return !t.completed;
+      if (currentFilter === 'done')   return t.completed;
+      return true;
+    });
+
+    const active = tasks.filter(t => !t.completed).length;
+    document.getElementById('count-badge').textContent =
+      active > 0 ? `${active} remaining` : 'all done ✓';
+
+    if (filtered.length === 0) {
+      list.innerHTML = `<p class="empty-state">${
+        currentFilter === 'done' ? 'Nothing completed yet.' :
+        currentFilter === 'active' ? 'No active tasks!' :
+        'No tasks yet. Add one above.'
+      }</p>`;
+      return;
+    }
+
+    list.innerHTML = filtered.map(task => `
+      <li class="task-item" data-id="${task._id}">
+        <div class="task-check ${task.completed ? 'done' : ''}"
+             onclick="toggleTask('${task._id}', ${task.completed})"></div>
+        <span class="task-title ${task.completed ? 'done' : ''}" id="title-${task._id}">
+          ${escHtml(task.title)}
+        </span>
+        <div class="task-actions">
+          <button class="btn-icon btn-edit" onclick='startEdit(${JSON.stringify(task._id)}, ${JSON.stringify(task.title)})'>edit</button>
+          <button class="btn-icon btn-delete" onclick="deleteTask('${task._id}')">delete</button>
+        </div>
+      </li>
+    `).join('');
+  }
+
+  // ── CREATE ────────────────────────────────────────────
+
+  async function addTask() {
+    const input = document.getElementById('new-task-input');
+    const title = input.value.trim();
+    if (!title) return;
+
+    try {
+      const res = await fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      if (!res.ok) throw new Error('Request failed');
+      const task = await res.json();
+      tasks.unshift(task);
+      input.value = '';
+      renderTasks();
+    } catch {
+      showError('Failed to add task.');
+    }
+  }
+
+  // ── UPDATE (toggle complete) ──────────────────────────
+
+  async function toggleTask(id, currentState) {
+    try {
+      const res = await fetch(`${API}/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ completed: !currentState })
+      });
+      if (!res.ok) throw new Error('Request failed');
+      const updated = await res.json();
+      tasks = tasks.map(t => t._id === id ? updated : t);
+      renderTasks();
+    } catch {
+      showError('Failed to update task.');
+    }
+  }
+
+  // ── UPDATE (inline edit) ──────────────────────────────
+
+  function startEdit(id, currentTitle) {
+    const span = document.getElementById(`title-${id}`);
+    span.innerHTML = `
+      <input type="text" id="edit-input-${id}" value="${escHtml(currentTitle)}" maxlength="200"/>
+    `;
+    const editInput = document.getElementById(`edit-input-${id}`);
+    editInput.focus();
+    editInput.select();
+
+    // Replace edit button with save
+    const actions = span.closest('.task-item').querySelector('.task-actions');
+    actions.innerHTML = `
+      <button class="btn-icon btn-save" onclick="saveEdit('${id}')">save</button>
+      <button class="btn-icon btn-delete" onclick="deleteTask('${id}')">delete</button>
+    `;
+    actions.style.opacity = '1';
+
+    editInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') saveEdit(id);
+      if (e.key === 'Escape') renderTasks();
+    });
+  }
+
+  async function saveEdit(id) {
+    const editInput = document.getElementById(`edit-input-${id}`);
+    const newTitle = editInput.value.trim();
+    if (!newTitle) return;
+
+    try {
+      const res = await fetch(`${API}/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: newTitle })
+      });
+      if (!res.ok) throw new Error('Request failed');
+      const updated = await res.json();
+      tasks = tasks.map(t => t._id === id ? updated : t);
+      renderTasks();
+    } catch {
+      showError('Failed to save edit.');
+    }
+  }
+
+  // ── DELETE ────────────────────────────────────────────
+
+  async function deleteTask(id) {
+    try {
+      const res = await fetch(`${API}/${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Request failed');
+      tasks = tasks.filter(t => t._id !== id);
+      renderTasks();
+    } catch {
+      showError('Failed to delete task.');
+    }
+  }
+
+  // ── Helpers ───────────────────────────────────────────
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('error-msg');
+    el.textContent = msg;
+    el.style.display = 'block';
+    setTimeout(() => el.style.display = 'none', 3000);
+  }
+
+  // ── Event listeners ───────────────────────────────────
+
+  document.getElementById('add-btn').addEventListener('click', addTask);
+  document.getElementById('new-task-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') addTask();
+  });
+
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentFilter = btn.dataset.filter;
+      renderTasks();
+    });
+  });
+
+  loadTasks();
+</script>
+</body>
+</html>
